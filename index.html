@@ -1,0 +1,1051 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>不動産投資シミュレーター</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --border: #2e3248;
+    --accent: #4f8ef7;
+    --accent2: #6ee7b7;
+    --danger: #f87171;
+    --text: #e2e8f0;
+    --text2: #8892aa;
+    --text3: #4a5568;
+    --win: #34d399;
+    --lose: #f87171;
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Noto Sans JP', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding-bottom: 40px;
+  }
+
+  header {
+    background: linear-gradient(135deg, #1a1d27 0%, #0f1117 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 20px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo {
+    width: 32px;
+    height: 32px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+  }
+
+  header h1 {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    color: var(--text);
+  }
+
+  header span {
+    font-size: 11px;
+    color: var(--text2);
+    font-weight: 300;
+  }
+
+  .tabs {
+    display: flex;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+
+  .tab {
+    padding: 12px 20px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text2);
+    border: none;
+    background: none;
+    cursor: pointer;
+    white-space: nowrap;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+    letter-spacing: 0.03em;
+  }
+  .tab.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+    background: rgba(79,142,247,0.06);
+  }
+
+  .section { display: none; padding: 16px; }
+  .section.active { display: block; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 12px;
+  }
+
+  .card-title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: var(--text2);
+    text-transform: uppercase;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-title::before {
+    content: '';
+    display: block;
+    width: 3px;
+    height: 12px;
+    background: var(--accent);
+    border-radius: 2px;
+  }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+
+  .field { display: flex; flex-direction: column; gap: 6px; }
+
+  label {
+    font-size: 10px;
+    color: var(--text2);
+    font-weight: 500;
+    letter-spacing: 0.05em;
+  }
+
+  input[type=number], input[type=range] {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 14px;
+    padding: 8px 10px;
+    outline: none;
+    transition: border-color 0.2s;
+    -webkit-appearance: none;
+  }
+  input[type=number]:focus { border-color: var(--accent); }
+
+  input[type=range] {
+    padding: 0;
+    height: 4px;
+    cursor: pointer;
+    background: var(--border);
+    border: none;
+    border-radius: 2px;
+    margin-top: 4px;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(79,142,247,0.4);
+  }
+
+  .val-display {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    color: var(--accent);
+    text-align: right;
+  }
+
+  /* ── テーブル ── */
+  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { width: 100%; border-collapse: collapse; font-size: 11px; }
+  th {
+    background: var(--bg);
+    color: var(--text2);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    padding: 8px 10px;
+    text-align: right;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+  }
+  th:first-child { text-align: left; }
+  td {
+    padding: 7px 10px;
+    text-align: right;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    border-bottom: 1px solid rgba(46,50,72,0.5);
+    white-space: nowrap;
+  }
+  td:first-child { text-align: left; color: var(--text2); font-family: 'Noto Sans JP', sans-serif; font-size: 10px; }
+  tr:hover td { background: rgba(79,142,247,0.04); }
+  tr.highlight td { background: rgba(79,142,247,0.08); }
+
+  .pos { color: var(--accent2); }
+  .neg { color: var(--danger); }
+  .neut { color: var(--text2); }
+
+  /* ── チャート描画エリア ── */
+  .chart-wrap { position: relative; width: 100%; height: 200px; margin-top: 8px; }
+  canvas { width: 100% !important; height: 100% !important; }
+
+  /* ── 勝敗バッジ（不動産勝利・株式優勢の表示） ── */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    border-radius: 20px;
+    font-size: 10px;
+    font-weight: 700;
+  }
+  .badge.win { background: rgba(52,211,153,0.15); color: var(--win); }
+  .badge.lose { background: rgba(248,113,113,0.15); color: var(--lose); }
+
+  /* ── 利回り表示エリア ── */
+  .yield-bar {
+    background: var(--bg);
+    border-radius: var(--radius-sm);
+    padding: 12px;
+    margin-top: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .yield-bar .label { font-size: 11px; color: var(--text2); }
+  .yield-bar .val { font-family: 'DM Mono', monospace; font-size: 18px; color: var(--accent2); font-weight: 500; }
+
+  /* ── サマリー行（ラベルと値の横並び表示） ── */
+  .summary-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .summary-row:last-child { border-bottom: none; }
+  .summary-row .s-label { font-size: 12px; color: var(--text2); }
+  .summary-row .s-val { font-family: 'DM Mono', monospace; font-size: 13px; }
+
+  /* ── 年数選択ボタン群（3年・5年・10年…など） ── */
+  .year-selector {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .yr-btn {
+    padding: 5px 10px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text2);
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .yr-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: white;
+  }
+
+  .note {
+    font-size: 10px;
+    color: var(--text3);
+    line-height: 1.6;
+    margin-top: 8px;
+  }
+
+  /* ── 自動計算フィールド（ユーザーが入力せずシステムが自動算出する項目） ── */
+  .auto-badge {
+    background: rgba(79,142,247,0.15);
+    color: var(--accent);
+    font-size: 9px;
+    padding: 1px 5px;
+    border-radius: 10px;
+    margin-left: 5px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+  }
+
+  .auto-val {
+    background: var(--bg);
+    border: 1px dashed var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text2);
+    font-family: 'DM Mono', monospace;
+    font-size: 14px;
+    padding: 8px 10px;
+    min-height: 36px;
+    display: flex;
+    align-items: center;
+  }
+
+  select {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 13px;
+    padding: 8px 10px;
+    outline: none;
+    cursor: pointer;
+    -webkit-appearance: none;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath fill='%238892aa' d='M0 0l5 6 5-6z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    padding-right: 28px;
+  }
+  select:focus { border-color: var(--accent); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🏢</div>
+  <div>
+    <h1>不動産投資シミュレーター</h1>
+    <span>CF vs 株式運用 比較分析</span>
+  </div>
+</header>
+
+<div class="tabs">
+  <button class="tab active" onclick="showTab('params')">⚙️ パラメータ</button>
+  <button class="tab" onclick="showTab('summary')">📊 サマリー</button>
+  <button class="tab" onclick="showTab('table')">📋 年次表</button>
+</div>
+
+<!-- PARAMS -->
+<div id="tab-params" class="section active">
+  <div class="card">
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+      <div class="yield-bar" style="margin-top:0; flex-direction:column; align-items:flex-start; gap:4px;">
+        <span class="label">表面利回り</span>
+        <span class="val" id="disp-yield" style="color:var(--accent2); font-size:22px;">—</span>
+      </div>
+      <div class="yield-bar" style="margin-top:0; flex-direction:column; align-items:flex-start; gap:4px;">
+        <span class="label">実質利回り</span>
+        <span class="val" id="disp-yield-real" style="color:var(--accent); font-size:22px;">—</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">物件・融資条件</div>
+    <div class="grid2">
+      <div class="field">
+        <label>購入価格（万円）</label>
+        <input type="number" id="price" value="780" step="10" oninput="calc()">
+      </div>
+      <div class="field">
+        <label>購入諸費用（万円）<span class="auto-badge">自動</span></label>
+        <div class="auto-val" id="disp-cost">—</div>
+      </div>
+      <div class="field">
+        <label>自己資金（万円）</label>
+        <input type="number" id="equity" value="0" step="10" oninput="calc()">
+      </div>
+      <div class="field">
+        <label>金利（%）</label>
+        <input type="number" id="rate" value="2.0" step="0.1" oninput="calc()">
+      </div>
+      <div class="field">
+        <label>ローン期間（年）</label>
+        <input type="number" id="term" value="25" step="1" oninput="calc()">
+      </div>
+      <div class="field">
+        <label>売却額増減率（%）</label>
+        <input type="number" id="pricedrop" value="-1" step="0.5" oninput="calc()">
+      </div>
+      <div class="field">
+        <label>借入額（万円）<span class="auto-badge">自動</span></label>
+        <div class="auto-val" id="disp-loan">—</div>
+      </div>
+      <div class="field">
+        <label>月次返済額（万円）<span class="auto-badge">自動</span></label>
+        <div class="auto-val" id="disp-monthly">—</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">収支条件</div>
+    <div class="grid2">
+      <div class="field">
+        <label>月家賃（万円）</label>
+        <input type="number" id="rent" value="5.3" step="0.1" oninput="calc()">
+      </div>
+      <div class="field">
+        <label>入居率（%）</label>
+        <input type="number" id="occ" value="90" step="1" min="0" max="100" oninput="calc()">
+      </div>
+      <div class="field">
+        <label>家賃下落率（%/年）</label>
+        <input type="number" id="rentdrop" value="0.5" step="0.1" oninput="calc()">
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="field">
+        <label>月間管理費（万円）</label>
+        <input type="number" id="monthmgmt" value="0.60" step="0.01" oninput="calc()">
+      </div>
+      <div class="field">
+        <label>年間管理費（万円）<span class="auto-badge">自動</span></label>
+        <div class="auto-val" id="disp-mgmt">—</div>
+      </div>
+      <div class="field">
+        <label>月間修繕費（万円）</label>
+        <input type="number" id="monthrepair" value="0.36" step="0.01" oninput="calc()">
+      </div>
+      <div class="field">
+        <label>年間修繕費（万円）<span class="auto-badge">自動</span></label>
+        <div class="auto-val" id="disp-repair">—</div>
+      </div>
+      <div class="field">
+        <label>その他経費（万円）</label>
+        <input type="number" id="misc" value="0" step="0.1" oninput="calc()">
+      </div>
+      <div class="field">
+        <label>大規模修繕費（万円）</label>
+        <input type="number" id="bigrepair" value="0" step="10" oninput="calc()">
+      </div>
+      <div class="field">
+        <label>修繕時期（年目）</label>
+        <input type="number" id="repairy" value="12" step="1" oninput="calc()">
+      </div>
+      <div class="field">
+        <label>修繕周期（年）</label>
+        <input type="number" id="repaircycle" value="20" step="1" oninput="calc()">
+      </div>
+      <div class="field">
+        <label>所得税率（%）</label>
+        <input type="number" id="incometax" value="30" step="1" oninput="calc()">
+      </div>
+      <div class="field">
+        <label>固定資産税（万円/年）<span class="auto-badge">自動</span></label>
+        <div class="auto-val" id="disp-tax">—</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">その他（減価償却・比較条件）</div>
+    <div class="grid2">
+      <div class="field">
+        <label>比較株利回り（%）</label>
+        <input type="number" id="stockrate" value="5" step="0.5" oninput="calc()">
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="field">
+        <label>建物種別</label>
+        <select id="building-type" onchange="calc()">
+          <option value="47" selected>RC造・SRC造（47年）</option>
+          <option value="34">鉄骨造・重量（34年）</option>
+          <option value="27">鉄骨造・中量（27年）</option>
+          <option value="19">軽量鉄骨（19年）</option>
+          <option value="22">木造（22年）</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>築年数（年）</label>
+        <input type="number" id="buildingage" value="39" step="1" oninput="calc()">
+      </div>
+      <div class="field">
+        <label>法定耐用年数（年）<span class="auto-badge">自動</span></label>
+        <div class="auto-val" id="disp-legallife">—</div>
+      </div>
+      <div class="field">
+        <label>耐用年数（年）<span class="auto-badge">自動</span></label>
+        <div class="auto-val" id="disp-usefullife">—</div>
+      </div>
+      <div class="field">
+        <label>減価償却費（万円）<span class="auto-badge">自動</span></label>
+        <div class="auto-val" id="disp-depreciation">—</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SUMMARY -->
+<div id="tab-summary" class="section">
+  <div class="card">
+    <div class="card-title">FCF推移チャート（25年）</div>
+    <div class="chart-wrap">
+      <canvas id="chart-cf"></canvas>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">不動産投資純資産 vs 株式運用資産（25年）</div>
+    <div class="chart-wrap">
+      <canvas id="chart-asset"></canvas>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">勝敗判定（vs 株式5%運用）</div>
+    <div class="year-selector" id="yr-btns"></div>
+    <div id="verdict-detail"></div>
+    <p class="note">※ 初期投資額（諸費用＋自己資金）を株式運用した場合との比較。マイナスCFが発生した年は同額を追加投資したと仮定。純資産はCF累積ベース（売却額は別途参照）。</p>
+  </div>
+
+  <div class="card">
+    <div class="card-title">10年時点サマリー</div>
+    <div id="summary-10y"></div>
+  </div>
+</div>
+
+<!-- TABLE -->
+<div id="tab-table" class="section">
+  <div class="card" style="padding:0; overflow:hidden;">
+    <div class="table-wrap">
+      <table id="main-table">
+        <thead>
+          <tr>
+            <th>項目＼年</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// 折れ線グラフ描画関数
+// canvasId  : 描画先の <canvas> 要素の ID
+// datasets  : [{label, data, color}, ...] の配列
+// labels    : X軸に表示する年数の配列
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function drawLineChart(canvasId, datasets, labels, options = {}) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+
+  // 高解像度ディスプレイでぼやけないようにする設定
+  const dpr = window.devicePixelRatio || 1;
+  const w = canvas.offsetWidth;
+  const h = canvas.offsetHeight;
+  canvas.width = w * dpr;
+  canvas.height = h * dpr;
+  ctx.scale(dpr, dpr);
+
+  // グラフの余白（上・右・下・左）
+  const pad = { top: 16, right: 16, bottom: 36, left: 52 };
+  const cw = w - pad.left - pad.right;  // グラフ描画幅
+  const ch = h - pad.top - pad.bottom;  // グラフ描画高さ
+
+  // 全データの最小値・最大値を求めて、Y軸の範囲を決める
+  let allVals = datasets.flatMap(d => d.data);
+  let minV = Math.min(...allVals);
+  let maxV = Math.max(...allVals);
+  // options.yMin / yMax が指定されていればその値を下限・上限として保証する
+  if (options.yMin !== undefined) minV = Math.min(minV, options.yMin);
+  if (options.yMax !== undefined) maxV = Math.max(maxV, options.yMax);
+  let range = maxV - minV || 1;
+  // 上下に少し余白を持たせる（5%ずつ）
+  minV -= range * 0.05;
+  maxV += range * 0.05;
+  range = maxV - minV;
+
+  // 背景を塗りつぶす
+  ctx.fillStyle = '#0f1117';
+  ctx.fillRect(0, 0, w, h);
+
+  // 横のグリッド線と左軸の数値ラベルを描く（5本）
+  ctx.strokeStyle = '#2e3248';
+  ctx.lineWidth = 0.5;
+  for (let i = 0; i <= 4; i++) {
+    const y = pad.top + (ch * i / 4);
+    ctx.beginPath();
+    ctx.moveTo(pad.left, y);
+    ctx.lineTo(pad.left + cw, y);
+    ctx.stroke();
+    const val = maxV - (range * i / 4);
+    ctx.fillStyle = '#4a5568';
+    ctx.font = '9px DM Mono, monospace';
+    ctx.textAlign = 'right';
+    ctx.fillText(Math.round(val), pad.left - 4, y + 3);
+  }
+
+  // ゼロラインを破線で表示（データが正負にまたがる場合のみ）
+  if (minV < 0 && maxV > 0) {
+    const zeroY = pad.top + ch * (maxV / range);
+    ctx.strokeStyle = '#94a3b8';  // 明るめのグレー（より目立つ色）
+    ctx.lineWidth = 1.5;          // 線を太くして視認性アップ
+    ctx.setLineDash([8, 4]);      // 破線の間隔を広げてメリハリをつける
+    ctx.beginPath();
+    ctx.moveTo(pad.left, zeroY);
+    ctx.lineTo(pad.left + cw, zeroY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  // X軸の年数ラベルを描く（ラベルが多い場合は間引いて表示）
+  ctx.fillStyle = '#4a5568';
+  ctx.font = '9px Noto Sans JP, sans-serif';
+  ctx.textAlign = 'center';
+  const step = Math.max(1, Math.floor(labels.length / 8));
+  labels.forEach((l, i) => {
+    if (i % step === 0) {
+      const x = pad.left + (cw * i / (labels.length - 1));
+      ctx.fillText(l + '年', x, h - pad.bottom + 14);
+    }
+  });
+
+  // データセットごとに折れ線を描く
+  datasets.forEach(ds => {
+    ctx.strokeStyle = ds.color;
+    ctx.lineWidth = 2;
+    ctx.shadowColor = ds.color;
+    ctx.shadowBlur = 4;  // 光彩（グロー）効果
+    ctx.beginPath();
+    ds.data.forEach((v, i) => {
+      const x = pad.left + (cw * i / (ds.data.length - 1));
+      const y = pad.top + ch * (1 - (v - minV) / range);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+    ctx.shadowBlur = 0;  // 次の描画に影響しないようリセット
+  });
+
+  // 凡例（系列名と色）をグラフ上部に描く
+  let lx = pad.left;
+  datasets.forEach(ds => {
+    ctx.fillStyle = ds.color;
+    ctx.fillRect(lx, 4, 12, 4);
+    ctx.fillStyle = '#8892aa';
+    ctx.font = '9px Noto Sans JP, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(ds.label, lx + 16, 10);
+    lx += ctx.measureText(ds.label).width + 34;
+  });
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// シミュレーション全体のデータを保持する変数
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+let data = {};
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// 不動産投資シミュレーションのメイン計算関数
+// 入力フォームの値を読み取り、50年分のキャッシュフローを計算する
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function calc() {
+
+  // ── 画面の入力フォームから値を読み取る ───────────────────
+  const price      = +document.getElementById('price').value      || 0;   // 購入価格（万円）
+  const equity     = +document.getElementById('equity').value     || 0;   // 自己資金（頭金、万円）
+  const rate       = (+document.getElementById('rate').value      || 0) / 100; // 金利（年利、小数）
+  const termYears  = +document.getElementById('term').value       || 25;  // ローン期間（年）
+  const rent       = +document.getElementById('rent').value       || 0;   // 月家賃（万円）
+  const occ        = (+document.getElementById('occ').value       || 90) / 100; // 入居率（小数）
+  const rentdropPct= (+document.getElementById('rentdrop').value  || 0) / 100;
+  const rentdrop   = -rentdropPct; // 家賃は年々下落するため、計算上は負の値として扱う
+  const mgmt       = (+document.getElementById('monthmgmt').value || 0) * 12;   // 年間管理費（万円）
+  const repairCost = (+document.getElementById('monthrepair').value || 0) * 12;  // 年間修繕費（万円）
+  const miscCost   = +document.getElementById('misc').value       || 0;   // その他経費（万円）
+  const bigRepair  = +document.getElementById('bigrepair').value  || 0;   // 大規模修繕費（万円）
+  const repairYear = +document.getElementById('repairy').value    || 10;  // 大規模修繕が始まる年（年目）
+  const repairCycle= +document.getElementById('repaircycle').value|| 20;  // 大規模修繕の繰り返し間隔（年）
+  const taxRate    = (+document.getElementById('incometax').value || 30) / 100; // 所得税率（小数）
+  const priceDrop  = (+document.getElementById('pricedrop').value || 0) / 100;  // 毎年の物件価格変動率（小数）
+  const stockRate  = (+document.getElementById('stockrate').value || 5) / 100;  // 比較する株式の想定利回り（小数）
+  const legalLife  = +document.getElementById('building-type').value || 47; // 建物種別から決まる法定耐用年数
+  const buildingAge= +document.getElementById('buildingage').value|| 39;  // 築年数
+
+  // ── 購入諸費用・固定資産税は購入価格から自動計算（画面表示のみ） ─
+  // 購入諸費用：購入価格の8%を繰り上げた金額
+  const cost = Math.ceil(price * 0.08);
+
+  // 固定資産税：「土地・建物の評価額 = 購入価格の70%」に1.7%の税率をかけた金額
+  const fixedTax = price * 0.7 * 0.017;
+
+  // ── ローン・収支の基本数値を計算する ────────────────────
+  // 借入額 = 購入価格 + 購入諸費用 − 自己資金
+  const loan = price + cost - equity;
+
+  // 年間想定収入 = 月家賃 × 12ヶ月（空室率は後で反映する）
+  const annualRent = rent * 12;
+
+  // 年間固定経費 = 固定資産税 + 管理費 + 修繕費 + その他
+  const annualFixedExp = fixedTax + mgmt + repairCost + miscCost;
+
+  // ── 減価償却費の計算（税金の計算に使う） ────────────────
+  // 建物の残り耐用年数を求める
+  // 築年数が法定耐用年数を超えている場合は「法定耐用年数の20%」が残り耐用年数
+  // 超えていない場合は「法定耐用年数 − 築年数 + 築年数×20%」
+  const usefulLife = Math.max(1, Math.floor(
+    buildingAge > legalLife
+      ? legalLife * 0.2
+      : legalLife - buildingAge + buildingAge * 0.2
+  ));
+
+  // 建物の現在価値（帳簿上の価格）を求める
+  // 少なくとも購入価格の30%は残ると仮定
+  const buildingPrice = Math.max(price * (1 - buildingAge / legalLife), price * 0.3);
+
+  // 年間減価償却費 = 建物価値 ÷ 残り耐用年数
+  const depreciation = usefulLife > 0 ? buildingPrice / usefulLife : 0;
+
+  // ── 年間ローン返済額を計算する（元利均等方式・年1回払い） ─
+  // 元利均等とは「毎回の支払額が一定」になる返済方式
+  // 支払額 = 借入額 × (年利 × (1+年利)^年数) ÷ ((1+年利)^年数 − 1)
+  let annualPayment = 0;
+  if (rate > 0 && termYears > 0) {
+    const factor = Math.pow(1 + rate, termYears);
+    annualPayment = Math.ceil(loan * (rate * factor) / (factor - 1) * 1000) / 1000;
+  } else if (termYears > 0) {
+    annualPayment = loan / termYears; // 無利子の場合は均等割り
+  }
+
+  // 月次返済額（画面表示用の参考値 ― 銀行の実際の請求額に近い値）
+  // 実際の銀行返済では月利で計算するため、年払い計算とは少しずれる
+  const mr = rate / 12;
+  const nm = termYears * 12;
+  const monthlyPayment = (mr > 0 && nm > 0)
+    ? loan * mr * Math.pow(1 + mr, nm) / (Math.pow(1 + mr, nm) - 1)
+    : (nm > 0 ? loan / nm : 0);
+
+  // 表面利回り = 年間想定収入（満室）÷ 購入価格 × 100
+  // ※空室や経費を考慮しない単純な利回り
+  const surfaceYield = price > 0 ? (annualRent / price) * 100 : 0;
+
+  // 実質利回り = （年間収入 − 年間経費）÷ 購入価格 × 100
+  // ※固定経費を差し引いた実態に近い利回り
+  const realYield = price > 0 ? ((annualRent - annualFixedExp) / price) * 100 : 0;
+
+  // ── 自動計算した値を画面に表示する ──────────────────────
+  document.getElementById('disp-loan').textContent         = Math.round(loan);
+  document.getElementById('disp-monthly').textContent      = monthlyPayment.toFixed(2);
+  document.getElementById('disp-mgmt').textContent         = mgmt.toFixed(1);
+  document.getElementById('disp-repair').textContent       = repairCost.toFixed(1);  
+  document.getElementById('disp-cost').textContent         = Math.round(cost);
+  document.getElementById('disp-tax').textContent          = fixedTax.toFixed(2);
+  document.getElementById('disp-legallife').textContent    = legalLife;
+  document.getElementById('disp-usefullife').textContent   = usefulLife;
+
+  document.getElementById('disp-yield').textContent        = surfaceYield.toFixed(2) + '%';
+  document.getElementById('disp-yield-real').textContent   = realYield.toFixed(2) + '%';
+  document.getElementById('disp-depreciation').textContent = depreciation.toFixed(2);
+
+  // ── 年別のキャッシュフローを1年目から50年目まで計算する ──
+  const YEARS = 50;
+
+  // 各年の計算結果を格納する配列
+  const rows = {
+    income: [],       // 実質収入（入居率・家賃下落を反映）
+    principal: [],    // 元本返済額（マイナス値）
+    interest: [],     // 利息（マイナス値）
+    fixedExp: [],     // 固定経費（管理費・修繕費・固定資産税など、マイナス値）
+    bigRepairArr: [], // 大規模修繕費（発生した年のみマイナス値）
+    incomeTax: [],    // 所得税（マイナス値）
+    totalExp: [],     // 経費合計（上記の合計、マイナス値）
+    fcf: [],          // フリーキャッシュフロー（実際に手元に残る or 出ていくお金）
+    netAsset: [],     // 純資産（投資開始時からの累積的な資産増加額）
+    salePrice: [],    // 売却想定額（毎年の物件価値の推定）
+    remaining: [],    // 残債（年末時点のローン残高）
+    stockAsset: [],   // 株式運用資産（同じ初期投資を株式で運用した場合の資産額）
+    diff: [],         // 差分（不動産純資産 − 株式資産、プラスなら不動産が有利）
+    verdict: []       // 勝敗判定テキスト
+  };
+
+  // ── 計算の初期値を設定する ───────────────────────────────
+  // ローン残高：最初は借入額全額
+  let remaining = loan;
+
+  // 純資産の初期値：投資スタート時点では「諸費用分だけマイナス」
+  // （自己資金は物件の持ち分として資産に変わるため、実質的な初期損失は諸費用のみ）
+  let netAsset = -cost;
+
+  // 株式運用の初期投資額：諸費用＋自己資金の合計
+  // （不動産に使った現金を、代わりに株式へ投資したと仮定する）
+  let stockAsset = equity + cost;
+
+  for (let y = 1; y <= YEARS; y++) {
+
+    // 実質収入 = 年間想定収入 × (1 + 家賃下落率 × 経過年数) × 入居率
+    // 例：1年目は下落なし、2年目以降は毎年少しずつ家賃が下がっていく
+    const income = annualRent * (1 + rentdrop * (y - 1)) * occ;
+
+    // 利息 = ローン残高 × 年利
+    // ローン残高が年間返済額より大きい間のみ利息が発生する（完済後は0）
+    let interest = 0;
+    if (remaining > annualPayment) {
+      interest = -remaining * rate; // マイナス値（支出）
+    }
+
+    // 元本返済額 = 年間返済額 − 利息
+    // ※残高が年間返済額以下になったら、残高全額を一括返済（最終年）
+    let principal = 0;
+    if (remaining > 0) {
+      if (remaining > annualPayment) {
+        principal = -annualPayment - interest; // -(年払い - 利息額) = -元本分
+      } else {
+        principal = -remaining; // 残高全額を返済
+      }
+    }
+
+    // ローン残高を更新（この年の元本返済後の残高を計算）
+    remaining = Math.max(0, remaining + principal);
+
+    // 年間固定支出（固定資産税・管理費・修繕費など）はマイナス値として扱う
+    const fixedExpNeg = -annualFixedExp;
+
+    // 大規模修繕費：「year ÷ 修繕周期 の余り = 修繕時期」の年に発生する
+    // 例：修繕時期=12年、周期=20年 → 12年目・32年目・52年目…に発生
+    const bigR = (bigRepair > 0 && (y % repairCycle === repairYear % repairCycle))
+      ? -bigRepair : 0;
+
+    // 所得税の計算
+    // 課税所得 = 収入 − 利息 − 固定経費 − 大規模修繕費 （± 減価償却費）
+    // ・耐用年数の期間内：減価償却費を課税所得から差し引ける（節税効果あり）
+    // ・耐用年数を過ぎた後：減価償却はできないため、課税所得が大きくなる
+    const operatingBase = income + interest + fixedExpNeg + bigR;
+    let incomeTax = 0;
+    if (y <= usefulLife) {
+      // 耐用年数内 → 減価償却費を控除して課税
+      const taxable = operatingBase - depreciation;
+      incomeTax = taxable > 0 ? -taxable * taxRate : 0;
+    } else {
+      // 耐用年数超過後 → 減価償却なしで課税
+      incomeTax = operatingBase > 0 ? -operatingBase * taxRate : 0;
+    }
+
+    // 経費合計 = 利息 + 固定支出 + 大規模修繕費 + 所得税
+    const totalExpNeg = interest + fixedExpNeg + bigR + incomeTax;
+
+    // フリーキャッシュフロー（FCF）= 収入 + 経費合計 + 元本返済
+    // ※元本返済は「借金の返済」であり経費ではないが、現金が出ていくためCFに含める
+    // FCFがプラス → その年に現金が増える
+    // FCFがマイナス → その年に手元からお金が出ていく
+    const fcf = income + totalExpNeg + principal;
+
+    // 純資産増加量 = FCF + 元本返済額（の絶対値）
+    // 元本返済はキャッシュアウトだが、借金が減る分だけ純資産は増えるため加算する
+    const netAssetChange = -principal + fcf;
+
+    // 純資産（累積）= 前年の純資産 + この年の純資産増加量
+    netAsset = netAsset + netAssetChange;
+
+    // 売却想定額：毎年「増減率 × 年数」分だけ線形に変化する
+    // 例：-1%/年 × 10年 = 10%下落した価格
+    const salePrice = price * (1 + priceDrop * y);
+
+    // 株式運用資産の計算
+    // 前年の株式資産を利回り分だけ増やし、不動産でマイナスCFが出た年は
+    // そのお金を株式に追加投資したと仮定して加算する
+    stockAsset = stockAsset * (1 + stockRate) + (fcf < 0 ? -fcf : 0);
+
+    // 差分 = 純資産 − 株式運用資産
+    // プラスなら不動産投資が有利、マイナスなら株式運用の方が有利
+    const diff = netAsset - stockAsset;
+
+    // 計算結果を配列に追加
+    rows.income.push(income);
+    rows.principal.push(principal);
+    rows.interest.push(interest);
+    rows.fixedExp.push(fixedExpNeg);
+    rows.bigRepairArr.push(bigR);
+    rows.incomeTax.push(incomeTax);
+    rows.totalExp.push(totalExpNeg);
+    rows.fcf.push(fcf);
+    rows.netAsset.push(netAsset);
+    rows.salePrice.push(salePrice);
+    rows.remaining.push(remaining);
+    rows.stockAsset.push(stockAsset);
+    rows.diff.push(diff);
+    rows.verdict.push(diff >= 0 ? '✅ 勝利' : '❌ 負け');
+  }
+
+  // 計算結果をグローバル変数に保存（他の関数から参照できるようにする）
+  data = { rows, YEARS, loan, monthlyPayment, annualPayment,
+           surfaceYield, realYield, usefulLife, depreciation };
+
+  // 各タブの表示を更新する
+  updateSummary();
+  updateTable();
+  updateCharts();
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// サマリータブの表示を更新する
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function updateSummary() {
+  const { rows, YEARS } = data;
+
+  // 「何年目で判定するか」を選ぶボタンを動的に生成する
+  const btns = document.getElementById('yr-btns');
+  btns.innerHTML = '';
+  [3, 5, 7, 10, 15, 20, 25].forEach(y => {
+    if (y <= YEARS) {
+      const b = document.createElement('button');
+      b.className = 'yr-btn' + (y === 10 ? ' active' : '');
+      b.textContent = y + '年';
+      b.onclick = () => {
+        document.querySelectorAll('.yr-btn').forEach(x => x.classList.remove('active'));
+        b.classList.add('active');
+        showVerdictYear(y);
+      };
+      btns.appendChild(b);
+    }
+  });
+  showVerdictYear(10);
+
+  // 10y summary
+  const y10 = Math.min(9, rows.netAsset.length - 1);
+  const html = `
+    <div class="summary-row"><span class="s-label">10年後 純資産（CF累積ベース）</span><span class="s-val ${rows.netAsset[y10]>=0?'pos':'neg'}">${rows.netAsset[y10].toFixed(1)} 万円</span></div>
+    <div class="summary-row"><span class="s-label">10年後 売却想定額</span><span class="s-val pos">${rows.salePrice[y10].toFixed(1)} 万円</span></div>
+    <div class="summary-row"><span class="s-label">10年後 残債</span><span class="s-val neg">${rows.remaining[y10].toFixed(1)} 万円</span></div>
+    <div class="summary-row"><span class="s-label">10年後 株式運用資産</span><span class="s-val pos">${rows.stockAsset[y10].toFixed(1)} 万円</span></div>
+    <div class="summary-row"><span class="s-label">差分（純資産 − 株式）</span><span class="s-val ${rows.diff[y10]>=0?'pos':'neg'}">${rows.diff[y10].toFixed(1)} 万円</span></div>
+    <div class="summary-row"><span class="s-label">初年度 FCF</span><span class="s-val ${rows.fcf[0]>=0?'pos':'neg'}">${rows.fcf[0].toFixed(1)} 万円/年</span></div>
+    <div class="summary-row"><span class="s-label">年間ローン返済額（参考）</span><span class="s-val neut">${data.annualPayment.toFixed(1)} 万円/年</span></div>
+  `;
+  document.getElementById('summary-10y').innerHTML = html;
+}
+
+function showVerdictYear(y) {
+  const { rows } = data;
+  const idx = y - 1;
+  if (idx >= rows.diff.length) return;
+  const won = rows.diff[idx] >= 0;
+  const html = `
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+      <span style="font-size:16px;font-weight:700;">${y}年目時点</span>
+      <span class="badge ${won ? 'win' : 'lose'}">${won ? '🏆 不動産勝利' : '📉 株式優勢'}</span>
+    </div>
+    <div class="summary-row"><span class="s-label">純資産（CF累積）</span><span class="s-val ${rows.netAsset[idx]>=0?'pos':'neg'}">${rows.netAsset[idx].toFixed(1)} 万円</span></div>
+    <div class="summary-row"><span class="s-label">売却想定額</span><span class="s-val neut">${rows.salePrice[idx].toFixed(1)} 万円</span></div>
+    <div class="summary-row"><span class="s-label">残債</span><span class="s-val neg">${rows.remaining[idx].toFixed(1)} 万円</span></div>
+    <div class="summary-row"><span class="s-label">株式運用資産</span><span class="s-val pos">${rows.stockAsset[idx].toFixed(1)} 万円</span></div>
+    <div class="summary-row"><span class="s-label">差分（純資産 − 株式）</span><span class="s-val ${won?'pos':'neg'}">${rows.diff[idx] >= 0 ? '+' : ''}${rows.diff[idx].toFixed(1)} 万円</span></div>
+  `;
+  document.getElementById('verdict-detail').innerHTML = html;
+}
+
+function updateTable() {
+  const { rows, YEARS } = data;
+  const years = Array.from({ length: YEARS }, (_, i) => i + 1);
+
+  const thead = document.querySelector('#main-table thead tr');
+  thead.innerHTML = '<th>項目＼年</th>' + years.map(y => `<th>${y}年</th>`).join('');
+
+  const items = [
+    { label: '実質収入',           key: 'income',      fmt: v => fmtV(v) },
+    { label: '元本返済',           key: 'principal',   fmt: v => fmtV(v) },
+    { label: '利息',               key: 'interest',    fmt: v => fmtV(v) },
+    { label: '固定支出',           key: 'fixedExp',    fmt: v => fmtV(v) },
+    { label: '大規模修繕',         key: 'bigRepairArr',fmt: v => fmtV(v) },
+    { label: '所得税',             key: 'incomeTax',   fmt: v => fmtV(v) },
+    { label: 'FCF',               key: 'fcf',         fmt: v => fmtV(v), bold: true },
+    { label: '純資産（CF累積）',   key: 'netAsset',    fmt: v => fmtV(v), bold: true },
+    { label: '売却想定額',         key: 'salePrice',   fmt: v => fmtV(v) },
+    { label: '残債',               key: 'remaining',   fmt: v => fmtV(v) },
+    { label: '株式運用資産',       key: 'stockAsset',  fmt: v => fmtV(v) },
+    { label: '差分（純資産−株式）',key: 'diff',        fmt: v => fmtV(v), bold: true },
+    { label: '勝敗',               key: 'verdict',     fmt: v => v,       bold: true },
+  ];
+
+  const tbody = document.querySelector('#main-table tbody');
+  tbody.innerHTML = items.map(item => {
+    const isVerdict = item.key === 'verdict';
+    const cells = rows[item.key].map((v, i) => {
+      let cls = '';
+      if (!isVerdict) {
+        if (typeof v === 'number') cls = v > 0.01 ? 'pos' : v < -0.01 ? 'neg' : 'neut';
+      }
+      return `<td class="${cls}">${item.fmt(v)}</td>`;
+    }).join('');
+    const trClass = isVerdict ? '' : (item.key === 'fcf' || item.key === 'diff' ? 'highlight' : '');
+    return `<tr class="${trClass}"><td style="${item.bold ? 'font-weight:700;color:var(--text)' : ''}">${item.label}</td>${cells}</tr>`;
+  }).join('');
+}
+
+// 数値を小数第1位まで表示する（文字列の場合はそのまま返す）
+function fmtV(v) {
+  if (typeof v !== 'number') return v;
+  return v.toFixed(1);
+}
+
+function updateCharts() {
+  const { rows, YEARS } = data;
+  const labels = Array.from({ length: YEARS }, (_, i) => i + 1);
+  // チャートは見やすさのため25年分だけ表示する
+  const show = Math.min(YEARS, 25);
+  const lbls = labels.slice(0, show);
+
+  // FCFチャート：フリーキャッシュフローの推移のみ表示（縦軸は最低 -15〜+15 を保証）
+  drawLineChart('chart-cf', [
+    { label: 'FCF（万円）', data: rows.fcf.slice(0, show), color: '#4f8ef7' },
+  ], lbls, { yMin: -15, yMax: 15 });
+
+  // 資産比較チャート：不動産投資純資産 vs 株式運用資産
+  drawLineChart('chart-asset', [
+    { label: '不動産投資純資産（万円）', data: rows.netAsset.slice(0, show),  color: '#facc15' },
+    { label: '株式運用資産（万円）',     data: rows.stockAsset.slice(0, show), color: '#64748b' },
+  ], lbls);
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// タブを切り替える関数
+// パラメータタブ以外を開く時はチャートも再描画する
+// （チャートはcanvasサイズを取得して描画するため、
+//   非表示状態では正しいサイズが取れないためタイミングを遅らせる）
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function showTab(name) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  event.target.classList.add('active');
+  if (name !== 'params') {
+    setTimeout(() => updateCharts(), 50); // 描画タイミングを少し遅らせる
+  }
+}
+
+// ページ読み込み時に計算を実行してデフォルト値で結果を表示する
+window.onload = () => {
+  calc();
+};
+
+// ウィンドウサイズが変わった時にチャートを再描画する
+window.addEventListener('resize', () => {
+  if (data.rows) updateCharts();
+});
+</script>
+</body>
+</html>
