@@ -670,9 +670,9 @@ function calc() {
   const price      = +document.getElementById('price').value      || 0;   // 購入価格（万円）
   const equity     = +document.getElementById('equity').value     || 0;   // 自己資金（頭金、万円）
   const rate       = (+document.getElementById('rate').value      || 0) / 100; // 金利（年利、小数）
-  const termYears  = +document.getElementById('term').value       || 25;  // ローン期間（年）
+  const termYears  = +document.getElementById('term').value       || 30;  // ローン期間（年）
   const rent       = +document.getElementById('rent').value       || 0;   // 月家賃（万円）
-  const occ        = (+document.getElementById('occ').value       || 90) / 100; // 入居率（小数）
+  const occ        = (+document.getElementById('occ').value       || 100) / 100; // 入居率（小数）
   const rentdropPct= (+document.getElementById('rentdrop').value  || 0) / 100;
   const rentdrop   = -rentdropPct; // 家賃は年々下落するため、計算上は負の値として扱う
   const mgmt       = (+document.getElementById('monthmgmt').value || 0) * 12;   // 年間管理費（万円）
@@ -683,9 +683,9 @@ function calc() {
   const repairCycle= +document.getElementById('repaircycle').value|| 20;  // 大規模修繕の繰り返し間隔（年）
   const taxRate    = (+document.getElementById('incometax').value || 30) / 100; // 所得税率（小数）
   const priceDrop  = (+document.getElementById('pricedrop').value || 0) / 100;  // 毎年の物件価格変動率（小数）
-  const stockRate  = (+document.getElementById('stockrate').value || 5) / 100;  // 比較する株式の想定利回り（小数）
+  const stockRate  = (+document.getElementById('stockrate').value || 0) / 100;  // 比較する株式の想定利回り（小数）
   const legalLife  = +document.getElementById('building-type').value || 47; // 建物種別から決まる法定耐用年数
-  const buildingAge= +document.getElementById('buildingage').value|| 39;  // 築年数
+  const buildingAge= +document.getElementById('buildingage').value|| 47;  // 築年数
 
   // ── 購入諸費用・固定資産税は購入価格から自動計算（画面表示のみ） ─
   // 購入諸費用：購入価格の8%を繰り上げた金額
